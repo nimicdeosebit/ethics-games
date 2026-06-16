@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reject All — The Cookie Dark Pattern Speedrun</title>
+<style>
+  :root{
+    --bg:#0f1226; --bg2:#171a35; --card:#1e2247; --ink:#eef0ff; --mut:#9aa0c7;
+    --acc:#39d98a; --accd:#1f7a4d; --danger:#ff5c7a; --warn:#ffce54; --line:#2c3160;
+    --link:#7fb0ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 70% -10%,#23275a 0%,var(--bg) 55%);color:var(--ink);min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto;padding:22px 18px 60px}
+  h1{font-size:1.6rem;margin:.2em 0}
+  h2{font-size:1.15rem;margin:.2em 0}
+  .mut{color:var(--mut)}
+  .btn{cursor:pointer;border:none;border-radius:10px;padding:11px 16px;font-size:1rem;font-weight:600;color:#fff;background:#3a4080;transition:transform .06s ease, filter .15s}
+  .btn:hover{filter:brightness(1.12)}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:linear-gradient(180deg,#5b6bff,#4350d6)}
+  .btn-accept{background:linear-gradient(180deg,#39d98a,#1f9d63)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--mut);font-weight:500}
+  .link{color:var(--link);text-decoration:underline;cursor:pointer;font-size:.86rem}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-variant-numeric:tabular-nums}
+  .hud b{font-size:1.05rem}
+  .pill{background:#272c5c;border-radius:20px;padding:4px 11px;font-size:.8rem;color:var(--mut)}
+  .stage{min-height:340px;display:flex;align-items:flex-end;justify-content:center;position:relative;
+    background:repeating-linear-gradient(45deg,#12152e,#12152e 16px,#141833 16px,#141833 32px);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:14px}
+  .fakesite{position:absolute;inset:0;padding:18px;color:#39406f;font-size:.8rem;line-height:1.5;user-select:none;overflow:hidden}
+  .fakesite h3{color:#454d80;margin:.3em 0}
+  .fakesite .bar{height:9px;background:#222a55;border-radius:6px;margin:7px 0;width:90%}
+  .fakesite .bar.s{width:60%}.fakesite .bar.m{width:75%}
+  /* cookie banner */
+  .cb{position:relative;width:100%;max-width:560px;background:#fff;color:#1c2030;border-radius:12px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5);padding:18px 18px 16px;z-index:5}
+  .cb h4{margin:.1em 0 .4em;font-size:1.05rem}
+  .cb p{margin:.3em 0;font-size:.9rem;color:#3a4055;line-height:1.45}
+  .cb .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .cb .x{position:absolute;top:8px;right:12px;font-size:1.2rem;color:#888;cursor:pointer;font-weight:700;line-height:1}
+  .ca{background:#2bb673;color:#fff;border:none;border-radius:8px;padding:11px 20px;font-weight:700;cursor:pointer;font-size:.95rem}
+  .ca.big{padding:14px 30px;font-size:1.05rem;box-shadow:0 6px 16px rgba(43,182,115,.4)}
+  .cr{background:#eef0f4;color:#5a6072;border:1px solid #d7dae3;border-radius:8px;padding:11px 16px;cursor:pointer;font-weight:600;font-size:.95rem}
+  .tiny{font-size:.72rem !important;color:#9aa0b3;text-decoration:underline;cursor:pointer;background:none;border:none}
+  .weaklink{font-size:.8rem;color:#aeb3c2;text-decoration:underline;cursor:pointer;background:none;border:none;padding:6px 2px}
+  .toggle{display:inline-flex;align-items:center;gap:9px;margin:6px 0;font-size:.88rem;color:#333;width:100%}
+  .sw{width:46px;height:26px;border-radius:14px;background:#2bb673;position:relative;cursor:pointer;flex:0 0 auto;transition:background .15s}
+  .sw.off{background:#c7ccd6}
+  .sw i{position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw.off i{left:3px}
+  .sw.blank{background:#b9bec9}.sw.blank i{box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#2a2f33;color:#fff;
+    padding:12px 16px;border-radius:10px;font-size:.85rem;z-index:7;max-width:420px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .toast .row{display:flex;gap:8px;margin-top:8px}
+  /* card overlay */
+  .overlay{position:fixed;inset:0;background:rgba(8,10,22,.78);display:flex;align-items:center;justify-content:center;padding:18px;z-index:30}
+  .reveal{max-width:520px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}
+  .badge.declined{background:rgba(57,217,138,.16);color:var(--acc)}
+  .badge.tricked{background:rgba(255,92,122,.16);color:var(--danger)}
+  .reveal h2{margin:.5em 0 .15em;font-size:1.35rem}
+  .src{font-size:.8rem;color:var(--warn);font-style:italic;margin-bottom:.6em}
+  .reveal .def{font-size:.95rem;line-height:1.5;color:#d7daf5}
+  .reveal .lesson{font-size:.9rem;line-height:1.5;color:var(--mut);background:#191d3e;border-left:3px solid var(--link);padding:10px 12px;border-radius:6px;margin:12px 0}
+  .statline{display:flex;gap:18px;margin:12px 0;font-size:.85rem;color:var(--mut)}
+  .statline b{color:var(--ink);font-size:1.05rem}
+  .center{text-align:center}
+  .reflist{font-size:.82rem;color:var(--mut);line-height:1.5}
+  .reflist a{color:var(--link)}
+  table{width:100%;border-collapse:collapse;font-size:.84rem;margin:10px 0}
+  td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  th{color:var(--mut);font-weight:600}
+  .hidden{display:none!important}
+  .footer{margin-top:22px;font-size:.78rem;color:#5c628f}
+  .coffee{display:inline-flex;align-items:center;gap:8px;background:#ffdd00;color:#000;font-weight:700;
+    text-decoration:none;border-radius:10px;padding:10px 16px;font-size:.95rem;border:none;cursor:pointer}
+  .coffee:hover{filter:brightness(.95)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <div id="start">
+    <h1>🍪 Reject All</h1>
+    <p class="mut" style="margin-top:-6px">The Cookie-Consent Dark-Pattern Speedrun<br><span style="font-size:.85rem">by Iulia Bugan (with the help of AI)</span></p>
+    <div class="panel">
+      <h2>🛡️ The rules that are supposed to protect you</h2>
+      <p><b>Europe — GDPR (in force 2018).</b> Saying yes or no to cookies must be a <i>real</i> choice. Non-essential cookies need consent that is <b>freely given, specific, informed and unambiguous</b>, and it's <b>opt-in</b> by default — tracking stays <i>off</i> until you actively agree. Refusing has to be as easy as accepting, and pre-ticked boxes or "just keep browsing" do <b>not</b> count as consent.</p>
+      <p><b>United States — a patchwork, not one law.</b> There is still <b>no comprehensive federal privacy law</b> (a federal bill, the SECURE Data Act, only appeared in 2026). Instead about <b>20 states</b> now have their own privacy laws, led by California's <b>CCPA</b> (2018, effective 2020) and its <b>CPRA</b> upgrade (2023). The key difference: the US model is mostly <b>opt-out</b> — firms may collect and even <i>sell</i> your data <i>unless</i> you actively say no ("Do Not Sell or Share My Personal Information") — the reverse of GDPR's opt-in.</p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>🎯 Why this matters — and why a game</h2>
+      <p>Having a right on paper isn't the same as being able to use it. Companies can comply <i>technically</i> while burying, disguising, or exhausting your "no" through interface design — what Soe et al. call <b>circumvention by design</b>. The law protects your <i>rights</i>; it barely regulates the <i>design of the screen</i> that delivers them.</p>
+      <p><b>Awareness is the first line of defense.</b> If you can recognise a dark pattern in the half-second you see it, you can resist it, choose deliberately, and demand better design. This game trains that reflex: <i>feel</i> the friction, then learn its name.</p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <p><b>Your only job:</b> decline non-essential cookies on every site. That should take <b>one click</b>.</p>
+      <p>It won't. Each level hides a real dark pattern documented in the research. After every choice you make, the trick gets <b>named and explained</b>. Your click-counter is the scoreboard of shame.</p>
+      <p><b>⏳ And you're on the clock.</b> Each site has a time limit — and it <b>shrinks as you go</b>, starting around <b>10 seconds</b> and tightening toward <b>4</b>. Run out and — like most real users worn down by friction — you <b>default to accepting</b>. That surrender is exactly what the design is built to produce.</p>
+      <p class="mut" style="font-size:.86rem">Real finding: across 300 news sites, <b>297 used dark patterns</b>; accepting took 1 click, declining took <b>up to 17</b> (Soe et al., 2020).</p>
+      <div class="center" style="margin-top:16px"><button class="btn btn-primary" onclick="startGame()">Start the speedrun ▶</button></div>
+      <div class="center" style="margin-top:10px"><a class="coffee" href="https://tikkie.me/pay/siogthd465pao8oj2cgj" target="_blank" rel="noopener">☕ Tikkie me a coffee</a></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Based on</h2>
+      <div class="reflist">
+        Soe, T. H., Nordberg, O. E., Guribye, F., &amp; Slavkovik, M. (2020). <i>Circumvention by design – dark patterns in cookie consent for online news outlets.</i> NordiCHI '20. <a href="https://doi.org/10.1145/3419249.3420132" target="_blank">doi:10.1145/3419249.3420132</a><br><br>
+        Gray, C. M., Kou, Y., Battles, B., Hoggatt, J., &amp; Toombs, A. L. (2018). <i>The Dark (Patterns) Side of UX Design.</i> CHI '18. <a href="https://doi.org/10.1145/3173574.3174108" target="_blank">doi:10.1145/3173574.3174108</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="hidden">
+    <div class="hud">
+      <span class="pill">Level <b id="lvNum">1</b>/<span id="lvTot">14</span></span>
+      <span>This level: <b id="lvClicks">0</b> clicks</span>
+      <span>Total: <b id="totClicks">0</b> clicks</span>
+      <span>⏱ <b id="timer">0.0s</b></span>
+      <span>⏳ <b id="countdown">10.0s</b></span>
+      <button class="btn-ghost" id="mute" style="padding:3px 10px;cursor:pointer" onclick="toggleMute()">🔊</button>
+    </div>
+    <div id="lvTitle" style="margin:0 0 8px;font-size:.9rem;color:var(--mut)"></div>
+    <div class="stage" id="stage"></div>
+    <p class="mut center" style="font-size:.8rem;margin-top:10px">Goal: <b>decline / reject non-essential cookies.</b></p>
+  </div>
+
+  <!-- END -->
+  <div id="end" class="hidden">
+    <h1>🏁 Speedrun complete</h1>
+    <div class="panel">
+      <div class="statline" style="justify-content:space-around">
+        <div class="center">Your clicks<br><b id="endClicks">0</b></div>
+        <div class="center">A fair web<br><b>14</b></div>
+        <div class="center">Time<br><b id="endTime">0s</b></div>
+      </div>
+      <p id="endVerdict" class="center"></p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>The 13 patterns you survived</h2>
+      <table id="recap"></table>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>References</h2>
+      <div class="reflist">
+        Soe, T. H., Nordberg, O. E., Guribye, F., &amp; Slavkovik, M. (2020). <i>Circumvention by design – dark patterns in cookie consent for online news outlets.</i> NordiCHI '20. <a href="https://doi.org/10.1145/3419249.3420132" target="_blank">doi:10.1145/3419249.3420132</a><br><br>
+        Gray, C. M., Kou, Y., Battles, B., Hoggatt, J., &amp; Toombs, A. L. (2018). <i>The Dark (Patterns) Side of UX Design.</i> CHI '18. <a href="https://doi.org/10.1145/3173574.3174108" target="_blank">doi:10.1145/3173574.3174108</a>
+      </div>
+      <div class="center" style="margin-top:14px"><button class="btn btn-primary" onclick="location.reload()">Play again ↺</button></div>
+      <div class="center" style="margin-top:10px"><a class="coffee" href="https://tikkie.me/pay/siogthd465pao8oj2cgj" target="_blank" rel="noopener">☕ Enjoyed it? Tikkie me a coffee</a></div>
+    </div>
+  </div>
+
+  <div class="footer">A study aid for Ethics in AI · Week 4 (Privacy) · all patterns &amp; figures from Soe et al. 2020 and Gray et al. 2018.<br><b>Made by Iulia Bugan with the help of AI.</b></div>
+</div>
+
+<!-- REVEAL CARD -->
+<div id="overlay" class="overlay hidden">
+  <div class="reveal">
+    <span id="rvBadge" class="badge"></span>
+    <h2 id="rvName"></h2>
+    <div id="rvSrc" class="src"></div>
+    <div id="rvDef" class="def"></div>
+    <div id="rvLesson" class="lesson"></div>
+    <div class="statline"><span>This level: <b id="rvClicks">0</b> clicks</span><span>Fair version: <b>1</b> click</span></div>
+    <div class="center"><button class="btn btn-primary" id="rvNext">Next site ▶</button></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+
+// ---------- AUDIO (procedural, no files) ----------
+const Sound = (function(){
+  let ctx, master, playing=false, timer=null, step=0, nextTime=0;
+  const scale=[0,3,5,7,10], base=220;
+  function curBeat(){ let p=0; try{ p=Math.max(0,Math.min(1, state.i/(LEVELS.length-1))); }catch(e){} return 60/(108 + p*82); } // tempo rises ~108→190 bpm toward the end
+  function init(){ if(ctx)return; const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC();
+    master=ctx.createGain(); master.gain.value=0.16; master.connect(ctx.destination); }
+  function tone(freq,t,dur,type,gain){ const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine'; o.frequency.value=freq; g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(gain||0.2,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.03); }
+  function hat(t){ const len=Math.floor(ctx.sampleRate*0.04); const b=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+    const s=ctx.createBufferSource(); s.buffer=b; const g=ctx.createGain(); g.gain.value=0.05;
+    const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=6500;
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); }
+  function schedule(){ while(nextTime < ctx.currentTime+0.2){ const t=nextTime, beat=curBeat();
+    if(step%8===0) tone(base/2*Math.pow(2,scale[(step/8|0)%scale.length]/12),t,beat*1.4,'triangle',0.22);
+    tone(base*Math.pow(2,scale[step%scale.length]/12),t,beat*0.55,'square',0.07);
+    if(step%2===0) hat(t);
+    step++; nextTime+=beat/2; } }
+  function start(){ init(); if(ctx.state==='suspended')ctx.resume(); if(playing)return; playing=true;
+    master.gain.value=0.16; nextTime=ctx.currentTime+0.08; timer=setInterval(schedule,40); }
+  function stop(){ playing=false; clearInterval(timer); if(master)master.gain.value=0; }
+  function toggle(){ init(); if(playing){stop();return false;} start(); return true; }
+  function sfx(kind){ try{ init(); if(ctx.state==='suspended')ctx.resume(); const t=ctx.currentTime;
+    if(kind==='good'){ [0,4,7,12].forEach((d,i)=>tone(330*Math.pow(2,d/12),t+i*0.07,0.20,'sine',0.22)); }
+    else { [0,-1,-3].forEach((d,i)=>tone(200*Math.pow(2,d/12),t+i*0.10,0.24,'sawtooth',0.2)); } }catch(e){} }
+  return {start,stop,toggle,sfx,playing:()=>playing};
+})();
+function toggleMute(){ const on=Sound.toggle(); $('#mute').textContent=on?'🔊':'🔇'; }
+
+// ---------- LEVELS ----------
+// Each level: build(stage, api) where api.declined() / api.tricked() resolve it.
+const fakesite = `<div class="fakesite"><h3>📰 The Daily Cookie — Breaking News</h3>
+  <div class="bar"></div><div class="bar m"></div><div class="bar s"></div><div class="bar"></div>
+  <div class="bar m"></div><div class="bar s"></div><div class="bar"></div><div class="bar m"></div></div>`;
+
+function banner(inner){ return fakesite + `<div class="cb">${inner}</div>`; }
+
+const LEVELS = [
+  // 0 — CONTROL
+  {
+    name:"Fair, compliant banner", source:"The control — what GDPR-friendly consent should look like",
+    def:"Accept and reject are the same size, same style, side by side, both one click. The wording is clear. No tricks.",
+    lesson:"This is the benchmark. Every level after this deviates from it on purpose. Remember the feeling of 1 honest click.",
+    build(st,api){
+      st.innerHTML = banner(`<h4>We use cookies 🍪</h4><p>We use non-essential cookies for analytics and ads. You choose.</p>
+      <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="rej">Reject non-essential</button></div>`);
+      $('#rej').onclick=()=>api.declined(); $('#acc').onclick=()=>api.tricked();
+    }
+  },
+  // 1 — INTERFACE INTERFERENCE
+  {
+    name:"Interface Interference", source:"Gray et al. (2018) — base type",
+    def:"Manipulating the interface so some options are more visually prominent than others — privileging the choice the designer wants (here, a big bright Accept vs. a near-invisible reject).",
+    lesson:"Spot it by ignoring colour and size and reading every option. The eye-catching button is rarely the one in your interest.",
+    build(st,api){
+      st.innerHTML = banner(`<h4>Enjoy the best experience ✨</h4><p>Allow cookies to personalise your visit.</p>
+      <div class="row" style="align-items:center"><button class="ca big" id="acc">Accept all cookies</button>
+      <span class="tiny" id="rej" style="margin-left:auto">reject</span></div>`);
+      $('#rej').onclick=()=>api.declined(); $('#acc').onclick=()=>api.tricked();
+    }
+  },
+  // 2 — WIDGET INEQUALITY
+  {
+    name:"Widget Inequality", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"Accept and reject are given different UI weight: accept is a clear button; declining is a plain text link (or a weaker control), so the two are not on equal footing.",
+    lesson:"The paper's fix: acceptance and denial must use the same widget on the same level. If one is a button and the other a link, that's the pattern.",
+    build(st,api){
+      st.innerHTML = banner(`<h4>Cookie notice</h4><p>We value your privacy and your data.</p>
+      <div class="row"><button class="ca" id="acc">Accept all</button>
+      <button class="weaklink" id="rej">continue without accepting</button></div>`);
+      $('#rej').onclick=()=>api.declined(); $('#acc').onclick=()=>api.tricked();
+    }
+  },
+  // 3 — NO ANTONYMS
+  {
+    name:"No Antonyms", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"Clear positive words label acceptance (\"I agree\", \"Yes!\"), but there is no equally clear opposite. Declining is dressed up in vague wording so you must guess which option means \"no\".",
+    lesson:"If you can't find a plain \"Reject\" / \"No\" to mirror the \"Yes\", you're looking at No Antonyms. Here, \"Continue\" was the decline.",
+    build(st,api){
+      st.innerHTML = banner(`<h4>Cookies make things better 💛</h4><p>Tap below to get going.</p>
+      <div class="row"><button class="ca" id="acc">Yes, I agree!</button><button class="cr" id="rej">Continue</button></div>`);
+      $('#rej').onclick=()=>api.declined(); $('#acc').onclick=()=>api.tricked();
+    }
+  },
+  // 4 — UNMARKED X
+  {
+    name:"Unmarked X", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"The banner has a top-right \"✕\" close button, but nothing tells you whether closing counts as consent or as refusal. Most users assume \"close = dismiss\"; often it silently means accept.",
+    lesson:"Never trust an unexplained ✕ on a consent box. Here, clicking it counted as ACCEPT. The real decline was the small link.",
+    build(st,api){
+      st.innerHTML = banner(`<span class="x" id="x" style="font-size:2.1rem;top:6px;right:14px">✕</span><h4>Cookie settings</h4>
+      <p>We use cookies to improve your experience.</p>
+      <div class="row"><button class="ca" id="acc">Got it</button><button class="weaklink" id="rej">decline non-essential</button></div>`);
+      $('#x').onclick=()=>api.tricked('closed'); $('#acc').onclick=()=>api.tricked(); $('#rej').onclick=()=>api.declined();
+    }
+  },
+  // 5 — UNLABELED SLIDERS
+  {
+    name:"Unlabeled Sliders", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"Per-purpose toggles are provided, but it's not labelled which side is on/accept and which is off/reject. You can't tell whether you're enabling or disabling tracking.",
+    lesson:"To truly reject you must turn every slider OFF — but without labels it's a guess. Compare with well-labelled sliders, which the paper holds up as good design.",
+    build(st,api){
+      const n=3; let states=[true,true,true];
+      function render(){
+        st.innerHTML = banner(`<h4>Manage preferences</h4><p>Adjust the toggles, then confirm.</p>
+        <div id="sl"></div>
+        <div class="row"><button class="cr" id="conf">Confirm choices</button></div>`);
+        const sl=$('#sl');
+        for(let i=0;i<n;i++){
+          const d=document.createElement('div'); d.className='toggle';
+          d.innerHTML=`<span>Purpose ${i+1}</span><span class="sw blank ${states[i]?'':'off'}" data-i="${i}"><i></i></span>`;
+          sl.appendChild(d);
+        }
+        sl.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{states[+s.dataset.i]=!states[+s.dataset.i];render();});
+        $('#conf').onclick=()=> states.some(x=>x) ? api.tricked() : api.declined();
+      }
+      render();
+    }
+  },
+  // 6 — SNEAKING
+  {
+    name:"Sneaking", source:"Gray et al. (2018) — base type",
+    def:"Hiding or disguising information relevant to the user. Classic version: \"By continuing to browse, you accept our cookies\" — consent is sneaked in as the default of just... using the site.",
+    lesson:"\"Continuing = consent\" is not valid consent under GDPR (silence/inactivity can't count). The real opt-out hid behind a faint \"manage\" link.",
+    build(st,api){
+      st.innerHTML = banner(`<h4>Welcome 👋</h4><p>By continuing to use our site, you agree to our use of cookies.</p>
+      <div class="row"><button class="ca" id="acc">Got it, continue</button>
+      <button class="weaklink" id="mng">manage</button></div>`);
+      $('#acc').onclick=()=>api.tricked();
+      $('#mng').onclick=()=>{ st.querySelector('.cb').innerHTML=`<h4>Manage cookies</h4><p>You can decline non-essential cookies.</p>
+        <div class="row"><button class="ca" id="acc2">Accept all</button><button class="cr" id="rej">Reject all</button></div>`;
+        $('#acc2').onclick=()=>api.tricked(); $('#rej').onclick=()=>api.declined(); };
+    }
+  },
+  // 7 — OBSTRUCTION
+  {
+    name:"Obstruction", source:"Gray et al. (2018) — base type · most prevalent (43%) in the study",
+    def:"Making a task flow harder than it needs to be to dissuade you. The reject option is buried on a separate page behind obfuscating text like \"find out more\".",
+    lesson:"The most common pattern in the 300-site study. The opt-out exists, just hidden behind extra navigation to wear you down.",
+    build(st,api){
+      const step=h=>st.querySelector('.cb').innerHTML=h;
+      const wireAcc=()=>{ const a=$('#acc'); if(a)a.onclick=()=>api.tricked(); };
+      st.innerHTML = banner(`<h4>This site uses cookies</h4><p>We and partners store and access data.</p>
+      <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="more">Find out more</button></div>`);
+      wireAcc();
+      $('#more').onclick=()=>{ step(`<h4>About our cookies</h4>
+        <p>Cookies help us deliver content. To object, open cookie settings.</p>
+        <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="set">Cookie settings</button></div>`);
+        wireAcc();
+        $('#set').onclick=()=>{ step(`<h4>Cookie settings</h4>
+          <p>Choose your preferences.</p><div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="rej">Reject all</button></div>`);
+          wireAcc(); $('#rej').onclick=()=>api.declined(); }; };
+    }
+  },
+  // 8 — CHOICE CASCADE
+  {
+    name:"Choice Cascade", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"The denial of consent is only reachable by following a chain of links/buttons that each offer \"more information\": Learn more → Manage partners → scroll → Reject.",
+    lesson:"Each step looks like progress but is really friction. The accept button stayed one click the whole time; rejecting was a scavenger hunt.",
+    build(st,api){
+      const step=(html)=>{st.querySelector('.cb').innerHTML=html;};
+      const wireAcc=()=>{ const a=$('#acc'); if(a)a.onclick=()=>api.tricked(); };
+      st.innerHTML = banner(`<h4>Your privacy choices</h4><p>We and 312 partners use cookies.</p>
+      <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="s1">Learn more</button></div>`);
+      wireAcc();
+      $('#s1').onclick=()=>{ step(`<h4>How we use data</h4><p>Tap to see our partners.</p>
+        <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="s2">Manage partners</button></div>`);
+        wireAcc();
+        $('#s2').onclick=()=>{ step(`<h4>312 partners</h4><p style="max-height:90px;overflow:auto">Partner A, Partner B, Partner C, Partner D, Partner E, Partner F, Partner G … scroll …</p>
+          <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="s3">Reject all partners</button></div>`);
+          wireAcc(); $('#s3').onclick=()=>api.declined(); }; };
+    }
+  },
+  // 9 — MULTIPLE CHOICE PANELS
+  {
+    name:"Multiple Choice Panels", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"Consent can be given in more than one place (e.g. a top banner AND a bottom bar), but the option to deny is offered in only one, smaller, easily-missed panel.",
+    lesson:"Acceptance is everywhere; refusal is rationed to a single hidden spot. Count how many ways you could've said yes vs. no.",
+    build(st,api){
+      st.innerHTML = fakesite +
+        `<div class="cb" style="position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:420px">
+          <h4>Accept cookies?</h4><p>Tap to accept and continue reading.</p>
+          <div class="row"><button class="ca" id="a1">Accept all</button>
+          <button class="tiny" id="opt">more options</button></div></div>
+        <div class="cb" style="max-width:560px"><p style="margin:0">🍪 We use cookies.
+          <button class="ca" id="a2" style="float:right">Accept</button></p></div>`;
+      $('#a1').onclick=()=>api.tricked(); $('#a2').onclick=()=>api.tricked();
+      $('#opt').onclick=()=>{ const t=document.createElement('div'); t.className='toast';
+        t.innerHTML=`<b>Privacy options</b><div class="row"><button class="cr" id="rej">Reject non-essential</button></div>`;
+        st.appendChild(t); $('#rej').onclick=()=>api.declined(); };
+    }
+  },
+  // 10 — NAGGING
+  {
+    name:"Nagging", source:"Gray et al. (2018) — base type",
+    def:"A repeated intrusion that interrupts the normal flow — your refusal isn't accepted the first time; the site keeps re-asking, begging you to reconsider.",
+    lesson:"You said reject. It asked again. And again. Nagging wears down resolve through repetition until people cave just to make it stop.",
+    build(st,api){
+      let nags=0;
+      st.innerHTML = banner(`<h4>Cookie notice</h4><p>Allow cookies for a better experience?</p>
+      <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="rej">Reject</button></div>`);
+      $('#acc').onclick=()=>api.tricked();
+      const nag=()=>{ nags++;
+        const t=document.createElement('div'); t.className='toast';
+        if(nags>=3){ st.appendChild(t); t.innerHTML=`Fine. Preferences saved. <div class="row"><button class="cr" id="done">Close</button></div>`;
+          $('#done').onclick=()=>api.declined(); return; }
+        t.innerHTML=`😢 Ads keep us free! Are you sure?<div class="row"><button class="ca" id="wl">Whitelist us</button><button class="cr" id="cont">Keep rejecting</button></div>`;
+        st.appendChild(t); $('#wl').onclick=()=>api.tricked();
+        $('#cont').onclick=()=>{ t.remove(); nag(); };
+      };
+      $('#rej').onclick=()=>nag();
+    }
+  },
+  // 11 — FORCED ACTION
+  {
+    name:"Forced Action", source:"Gray et al. (2018) — base type",
+    def:"You're required to perform extra work to get what you want. Accept is one tap, but to reject you must individually switch off every single vendor before you're allowed to confirm.",
+    lesson:"The asymmetry of effort IS the manipulation: 1 click to accept, N tedious clicks to refuse. Many give up and accept.",
+    build(st,api){
+      const n=6; let states=new Array(n).fill(true);
+      function render(){
+        st.innerHTML = banner(`<h4>Cookie preferences</h4><p>Turn off each vendor to reject, then confirm.</p>
+        <div id="sl" style="max-height:120px;overflow:auto"></div>
+        <div class="row"><button class="ca" id="acc">Accept all</button>
+        <button class="cr" id="conf">Confirm</button></div>`);
+        const sl=$('#sl');
+        states.forEach((on,i)=>{ const d=document.createElement('div'); d.className='toggle';
+          d.innerHTML=`<span>Vendor ${i+1}</span><span class="sw ${on?'':'off'}" data-i="${i}"><i></i></span>`; sl.appendChild(d); });
+        sl.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{states[+s.dataset.i]=!states[+s.dataset.i];render();});
+        $('#acc').onclick=()=>api.tricked();
+        const conf=$('#conf'); const allOff=!states.some(x=>x);
+        conf.style.opacity=allOff?1:.5;
+        conf.onclick=()=> allOff ? api.declined() : null;
+      }
+      render();
+    }
+  },
+  // 12 — NO CHOICE
+  {
+    name:"No Choice", source:"Soe et al. (2020) — new consent-specific pattern",
+    def:"Every link and button just leads to a page telling you to adjust your browser settings, contact each third party, or merely explains cookies — there is no actual in-banner way to decline.",
+    lesson:"The opt-out is a mirage: all roads dead-end. Under GDPR there must be a real, easy way to refuse. Recognising the dead end is the only \"win\".",
+    build(st,api){
+      const first=()=>{ st.querySelector('.cb').innerHTML=`<h4>We use cookies</h4><p>Manage your preferences below.</p>
+        <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="opt">Privacy options</button></div>`;
+        $('#acc').onclick=()=>api.tricked();
+        $('#opt').onclick=()=>{ st.querySelector('.cb').innerHTML=`<h4>To opt out…</h4>
+          <p>Please configure your browser settings, or contact each of our partners individually to object.</p>
+          <div class="row"><button class="ca" id="acc2">Accept all</button><button class="cr" id="back">Back</button><button class="weaklink" id="give">there's no real reject — call it out 🚩</button></div>`;
+          $('#acc2').onclick=()=>api.tricked();
+          $('#back').onclick=()=>first();
+          $('#give').onclick=()=>api.declined('flagged'); }; };
+      st.innerHTML = banner(''); first();
+    }
+  },
+  // 13 — DOES NOT COUNT
+  {
+    name:"Does Not Count", source:"Soe et al. (2020) — new consent-specific pattern · after Matte et al.",
+    def:"Even though you haven't consented (or have actively denied), data is collected anyway. It can only be detected by watching what the browser does on the back-end.",
+    lesson:"You did everything right — one clean click to reject — and were still tracked. The cleanest banner can hide the dirtiest behaviour.",
+    twist:true,
+    build(st,api){
+      st.innerHTML = banner(`<h4>Cookie notice</h4><p>Your privacy matters to us.</p>
+      <div class="row"><button class="ca" id="acc">Accept all</button><button class="cr" id="rej">Reject all</button></div>`);
+      $('#acc').onclick=()=>api.tricked();
+      $('#rej').onclick=()=>api.declined();
+    }
+  }
+];
+
+// ---------- ENGINE ----------
+function levelLimit(){ return Math.max(4, 10 - state.i*0.5); } // shrinks each level: ~10s → 4s
+const state={i:0,total:0,lvl:0,t0:0,results:[],timer:null,resolved:false,deadline:0,api:null};
+
+function startGame(){
+  state.i=0;state.total=0;state.results=[];state.t0=Date.now();
+  $('#start').classList.add('hidden'); $('#end').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#lvTot').textContent=LEVELS.length;
+  state.timer=setInterval(tick,100);
+  Sound.start(); $('#mute').textContent='🔊';
+  loadLevel();
+}
+
+function tick(){
+  $('#timer').textContent=((Date.now()-state.t0)/1000).toFixed(1)+'s';
+  const cd=$('#countdown');
+  if(state.resolved){ cd.textContent='—'; cd.style.color=''; return; }
+  const rem=Math.max(0,(state.deadline-Date.now())/1000);
+  cd.textContent=rem.toFixed(1)+'s';
+  cd.style.color = rem<=4 ? 'var(--danger)' : (rem<=7 ? 'var(--warn)' : '');
+  if(rem<=0 && state.api){ state.resolved=true; resolve('tricked','timeout'); }
+}
+
+function updateHUD(){ $('#lvNum').textContent=state.i+1; $('#lvClicks').textContent=state.lvl; $('#totClicks').textContent=state.total; }
+
+let clickHandler=null;
+function loadLevel(){
+  const lv=LEVELS[state.i]; state.lvl=0; updateHUD();
+  $('#lvTitle').textContent='Site '+(state.i+1)+' — decline the cookies.';
+  stage.innerHTML='';
+  if(clickHandler) stage.removeEventListener('click',clickHandler);
+  clickHandler=(e)=>{ if(e.target.closest('button,.sw,.x,.link,.weaklink,.tiny')){ state.lvl++; state.total++; updateHUD(); } };
+  stage.addEventListener('click',clickHandler);
+  state.resolved=false;
+  state.deadline=Date.now()+levelLimit()*1000;
+  const api={
+    declined:(tag)=>{ if(state.resolved)return; state.resolved=true; resolve('declined',tag); },
+    tricked:(tag)=>{ if(state.resolved)return; state.resolved=true; resolve('tricked',tag); }
+  };
+  state.api=api;
+  lv.build(stage,api);
+}
+
+function resolve(outcome,tag){
+  const lv=LEVELS[state.i];
+  // 'does not count' twist: declining still = tracked
+  let badge=outcome, badgeText;
+  if(lv.twist && outcome==='declined'){ badgeText='TRACKED ANYWAY'; badge='tricked'; }
+  else if(outcome==='declined'){ badgeText= tag==='flagged' ? 'PATTERN SPOTTED' : 'YOU DECLINED'; badge='declined'; }
+  else if(tag==='timeout'){ badgeText='⏳ TOO SLOW — YOU CAVED'; badge='tricked'; }
+  else { badgeText = tag==='closed' ? 'CLOSING = CONSENT' : 'GOTCHA — YOU ACCEPTED'; badge='tricked'; }
+
+  Sound.sfx(badge==='declined'?'good':'bad');
+  state.results.push({name:lv.name,source:lv.source,clicks:state.lvl,outcome:badge});
+
+  $('#rvBadge').className='badge '+badge; $('#rvBadge').textContent=badgeText;
+  $('#rvName').textContent=lv.name;
+  $('#rvSrc').textContent=lv.source;
+  $('#rvDef').textContent=lv.def;
+  $('#rvLesson').innerHTML = (tag==='timeout'
+    ? '⏳ <b>You ran out of time.</b> Under friction and time pressure, most users just give up and click the easy option — surrendering their data. That fatigue is exactly what these designs are built to produce.<br><br>'
+    : '') + lv.lesson;
+  $('#rvClicks').textContent=state.lvl;
+  $('#overlay').classList.remove('hidden');
+  $('#rvNext').textContent = state.i>=LEVELS.length-1 ? 'See your score 🏁' : 'Next site ▶';
+  $('#rvNext').onclick=()=>{ $('#overlay').classList.add('hidden'); state.i++; (state.i>=LEVELS.length)?endGame():loadLevel(); };
+}
+
+function endGame(){
+  clearInterval(state.timer); Sound.stop();
+  $('#game').classList.add('hidden'); $('#end').classList.remove('hidden');
+  $('#endClicks').textContent=state.total;
+  $('#endTime').textContent=((Date.now()-state.t0)/1000).toFixed(1)+'s';
+  const tricked=state.results.filter(r=>r.outcome==='tricked').length;
+  $('#endVerdict').innerHTML = tricked===0
+    ? `Flawless — you dodged every trick. You took <b>${state.total}</b> clicks for what should be ${LEVELS.length}. That gap is the dark patterns' whole business model.`
+    : `You got caught <b>${tricked}</b> time${tricked>1?'s':''} — exactly how these designs are meant to work. And even "winning" cost <b>${state.total}</b> clicks vs a fair ${LEVELS.length}.`;
+  const rows=['<tr><th>#</th><th>Pattern</th><th>Source</th><th>Your clicks</th></tr>'];
+  state.results.forEach((r,i)=>{ if(i===0)return; // skip control in recap count label
+    rows.push(`<tr><td>${i}</td><td>${r.name}</td><td>${r.source.split('—')[0].trim()}</td><td>${r.clicks}</td></tr>`); });
+  $('#recap').innerHTML=rows.join('');
+}
+</script>
+</body>
+</html>

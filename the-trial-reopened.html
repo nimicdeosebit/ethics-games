@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Trial, Reopened — Josef K. vs. THE SYSTEM</title>
+<style>
+  :root{--bg:#15140f;--panel:#211f17;--ink:#e9e3d3;--mut:#a59e88;--line:#3a372b;
+    --cyan:#6fd6dc;--red:#d2483b;--stamp:#c0392b;--gold:#e8c069;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif;color:var(--ink);min-height:100vh;
+    background:radial-gradient(900px 600px at 70% -10%,#2a2718 0%,#16150f 55%,#100f0a 100%)}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:1.8rem;margin:.1em 0;letter-spacing:.5px}
+  .mut{color:var(--mut)} .small{font-size:.84rem;color:var(--mut)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+  .btn{cursor:pointer;border:1px solid #5a5230;border-radius:4px;padding:10px 18px;font-size:1rem;color:#f1e9d2;background:#3a3520;font-family:inherit}
+  .btn:hover{filter:brightness(1.15)}
+  .stamp{display:inline-block;border:3px double var(--stamp);color:var(--stamp);font-weight:bold;text-transform:uppercase;letter-spacing:2px;padding:1px 8px;transform:rotate(-7deg);border-radius:4px;font-size:.7rem}
+  .redact{background:#000;color:#000;border:1px solid var(--red);padding:0 8px;border-radius:2px;user-select:none}
+  .hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#100f0a;border:1px solid var(--line);border-radius:6px;padding:9px 13px;margin-bottom:12px;font-size:.84rem}
+  .charge{font-family:"Courier New",monospace;letter-spacing:1px}
+  .meter{height:11px;width:150px;background:#2a2819;border:1px solid var(--line);border-radius:6px;overflow:hidden;display:inline-block;vertical-align:middle}
+  .meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a2c24,#d2483b);transition:width .4s}
+  canvas{display:block;width:100%;max-width:720px;margin:0 auto;border:1px solid var(--line);border-radius:6px;background:#11100b}
+  .hint{text-align:center;color:var(--mut);font-size:.82rem;margin-top:8px}
+  .verse{font-style:italic;color:#bdb49a;line-height:1.6}
+  .center{text-align:center} .hidden{display:none!important}
+  .footer{margin-top:20px;font-size:.76rem;color:#6c654f;font-style:italic}
+  .overlay{position:fixed;inset:0;background:rgba(8,7,4,.82);display:flex;align-items:center;justify-content:center;padding:18px;z-index:30}
+  .dlg{max-width:560px;width:100%;background:var(--panel);border:1px solid #5a5230;border-radius:8px;padding:22px}
+  .office{font-size:.74rem;letter-spacing:3px;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+  .scene{font-size:1.04rem;line-height:1.6;margin:4px 0 12px}
+  .sys{font-family:"Courier New",monospace;color:var(--cyan);background:#0c1413;border:1px solid #234b4d;border-left:3px solid var(--cyan);padding:11px 13px;border-radius:4px;margin:10px 0;font-size:.95rem}
+  .q{font-weight:bold;margin:12px 0 6px}
+  .opt{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);background:#262318;color:var(--ink);border-radius:5px;padding:10px 12px;margin:6px 0;font-size:.95rem;font-family:inherit}
+  .opt:hover{filter:brightness(1.2)} .opt:disabled{cursor:default}
+  .opt.wrong{border-color:var(--red);opacity:.7} .opt.right{border-color:var(--gold);background:#332f1c}
+  .why{font-size:.84rem;color:var(--mut);margin:1px 0 6px 6px}
+  .card{margin-top:12px;border:1px solid #5a5230;background:#2a2616;border-radius:6px;padding:13px}
+  .card .wk{font-size:.74rem;color:var(--cyan);letter-spacing:1px;text-transform:uppercase}
+  .card .concept{color:var(--gold);font-weight:bold;font-size:1.06rem;margin-top:2px}
+  .note .nm{color:var(--gold);font-weight:bold} .note .src{font-size:.74rem;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+  td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top} th{color:var(--mut)}
+  #trans{position:fixed;inset:0;background:#0b0a06;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cfc6ab;text-align:center;opacity:0}
+  #trans.run{animation:wipe 1.8s ease forwards}
+  #trans .num{font-size:.8rem;letter-spacing:3px;text-transform:uppercase;color:#8d846a;margin-bottom:8px}
+  #trans .nm{font-size:1.5rem;letter-spacing:1px}
+  #trans .sub{font-size:.8rem;color:#6c654f;margin-top:10px;font-style:italic}
+  @keyframes wipe{0%{opacity:0}14%{opacity:1}86%{opacity:1}100%{opacity:0}}
+  #touch{display:flex;align-items:center;justify-content:space-between;max-width:720px;margin:10px auto 0;user-select:none}
+  #touch .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px}
+  #touch button{font-family:inherit;font-size:1.2rem;color:#e9e3d3;background:#2b2819;border:1px solid var(--line);border-radius:8px;cursor:pointer;touch-action:none;-webkit-user-select:none}
+  #touch button:active{background:#3a3520}
+  #actBtn{width:64px;height:64px;border-radius:50%;font-size:1.3rem;font-weight:bold;color:#1a1230;background:linear-gradient(180deg,#ffe6ad,#ffcf6a);border:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="start">
+    <h1>The Trial, Reopened</h1>
+    <p class="mut" style="margin-top:-6px">Josef K. vs. <span style="color:var(--cyan);font-family:'Courier New',monospace">THE SYSTEM</span> · by Iulia Bugan (with the help of AI)</p>
+    <div class="panel">
+      <p class="verse">"Someone must have been telling lies about Josef K., for without having done anything wrong he was arrested one fine morning." — Kafka, <i>The Trial</i> (1925)</p>
+      <p>You are <b>Josef K.</b>, placed <b>Under Review</b> by an automated bureaucracy that won't say why. Find out <b>what you were convicted of.</b></p>
+      <p class="small">🚶 <b>Arrow keys / WASD</b> to walk, <b>E</b> to inspect. <b>THE SYSTEM is hiding</b> — in every room it is disguised as one of the ordinary objects (a clerk, a cabinet, a machine…). Inspect things to flush it out. The other objects mutter true things from the course, but they're dead ends — and some are decoys meant to look like the System. Only unmasking the real one and <b>naming the mechanism</b> opens the door.</p>
+      <p class="small">The charge is <span class="redact">▮▮▮▮▮▮▮</span> and it stays that way. That's the point.</p>
+      <div class="center" style="margin-top:14px"><button class="btn" onclick="startGame()">Report for review ▸</button><div style="margin-top:12px"><a href="https://tikkie.me/pay/siogthd465pao8oj2cgj" target="_blank" rel="noopener" style="display:inline-block;background:#ffdd00;color:#000;font-weight:700;text-decoration:none;border-radius:9px;padding:9px 16px;font-family:-apple-system,Segoe UI,Roboto,sans-serif">☕ Tikkie me a coffee</a></div></div>
+    </div>
+    <div class="footer">A study game for Ethics in AI — grounded in Solove ("I've Got Nothing to Hide", Week 4) with Weeks 1, 2, 3, 5, 6 &amp; 7.</div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="hud">
+      <span class="charge">CHARGE: <span class="redact">▮▮▮▮▮▮▮▮</span> <span class="stamp">Redacted</span></span>
+      <span>⏱ <b id="timer" style="font-family:'Courier New',monospace">5:00</b></span>
+      <span>Powerlessness <span class="meter"><i id="power"></i></span></span>
+      <span id="officeHud" class="small"></span>
+      <button class="btn" id="mute" onclick="toggleMute()" style="padding:3px 9px">🔊</button>
+    </div>
+    <canvas id="cv" width="720" height="460"></canvas>
+    <div class="hint" id="hint">Arrow keys / WASD to walk · E to inspect · find THE SYSTEM hiding among the objects</div>
+    <div id="touch">
+      <div class="pad">
+        <button data-k="arrowup"  style="grid-column:2;grid-row:1">▲</button>
+        <button data-k="arrowleft" style="grid-column:1;grid-row:2">◀</button>
+        <button data-k="arrowdown" style="grid-column:2;grid-row:2">▼</button>
+        <button data-k="arrowright" style="grid-column:3;grid-row:2">▶</button>
+      </div>
+      <button id="actBtn">E</button>
+    </div>
+  </div>
+
+  <div id="end" class="hidden">
+    <h1 id="endH1">Case Closed</h1>
+    <div class="panel">
+      <p id="endVerdictP" class="charge" style="font-size:1.1rem">VERDICT: <span style="color:var(--red)">GUILTY</span> · CHARGE: <span class="redact">▮▮▮▮▮▮▮▮</span></p>
+      <p>You walked through every office. You never found out what you were accused of — because <b>there was never an answer to find.</b></p>
+      <p class="verse">You hid nothing, and still you lost. The harm was never a secret crime; it was helplessness before an opaque system that decided your fate and shut you out. That is Solove's Kafka — and why "I've got nothing to hide" misses the point.</p>
+      <p>Insight gathered: <b id="endInsight">0</b> ✶</p>
+      <h2 style="font-size:1.05rem">The mechanisms you named</h2>
+      <table id="recap"></table>
+      <div class="center" style="margin-top:14px"><button class="btn" onclick="location.reload()">Begin again ↺</button><div style="margin-top:12px"><a href="https://tikkie.me/pay/siogthd465pao8oj2cgj" target="_blank" rel="noopener" style="display:inline-block;background:#ffdd00;color:#000;font-weight:700;text-decoration:none;border-radius:9px;padding:9px 16px;font-family:-apple-system,Segoe UI,Roboto,sans-serif">☕ Tikkie me a coffee</a></div></div>
+    </div>
+    <div class="footer">by Iulia Bugan (with the help of AI)</div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="dlg" id="dlg"></div></div>
+<div id="trans" class="hidden"><div class="num" id="ttNum"></div><div class="nm" id="ttName"></div><div class="sub">you are processed onward…</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+
+/* ---- suspense soundtrack (Web Audio) ---- */
+const Sound=(function(){ let ctx,master,on=true,timer,beat=0;
+  function init(){ if(ctx)return; const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC();
+    master=ctx.createGain(); master.gain.value=0.6; master.connect(ctx.destination);
+    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+    o1.type='sawtooth'; o1.frequency.value=55; o2.type='sine'; o2.frequency.value=55.6; f.type='lowpass'; f.frequency.value=210; g.gain.value=0.05;
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(master); o1.start(); o2.start(); }
+  function tick(){ if(!ctx||!on)return; const t=ctx.currentTime; beat^=1;
+    const o=ctx.createOscillator(),g=ctx.createGain(); o.type='sine'; o.frequency.value=beat?170:150;
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.09,t+0.005); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+0.2); }
+  function sfx(k){ if(!ctx||!on)return; const t=ctx.currentTime; const o=ctx.createOscillator(),g=ctx.createGain();
+    if(k==='bad'){o.type='sawtooth';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(60,t+0.4);}
+    else{o.type='triangle';o.frequency.value=520;}
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.14,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+0.37); }
+  let curMs=0;
+  function setRate(ms){ if(ms===curMs)return; curMs=ms; clearInterval(timer); timer=setInterval(tick,ms); }
+  function start(){ init(); if(ctx.state==='suspended')ctx.resume(); master.gain.value=on?0.6:0; setRate(1000); }
+  function toggle(){ on=!on; if(master)master.gain.value=on?0.6:0; return on; }
+  return {start,sfx,setRate,toggle};
+})();
+function toggleMute(){ const o=Sound.toggle(); $('#mute').textContent=o?'🔊':'🔇'; }
+
+const LEVELS=[
+ {office:"Office of First Notice", concept:"Exclusion", wk:"Week 4 · Solove — information-processing harms",
+  objects:[
+   {kind:"cabinet",nm:"Cabinet of Cases",src:"Week 2",b:"Other people's files. One reads: 'COMPAS — 137 questions; race never asked, yet zip code & prior contacts leak it back in.' Not your case."},
+   {kind:"poster",nm:"Wall Notice",src:"Week 7",b:"'GDPR: six lawful bases — consent, contract, legal obligation, vital interests, public task, legitimate interest.' Decorative."},
+   {kind:"machine",nm:"Pneumatic Tube",src:"Week 4",b:"A canister of someone else's data hisses past. A label warns: 'aggregation.' Not yours."},
+   {kind:"clerk",nm:"Intake Clerk",system:true,
+    reveal:"The clerk finally looks up. His eyes are two pale lenses; his voice is not his own. <b>He was the System all along.</b>",
+    sys:"That information is not available to the data subject.",
+    q:"It decides about you using your data, yet keeps you out of the process. What is this harm?",
+    opts:[{l:"Exclusion",c:true,why:"Solove: barred from knowing/influencing how your data decides about you."},
+          {l:"Surveillance",c:false,why:"That's a collection harm (being watched); here you're shut out of processing."},
+          {l:"Disclosure",c:false,why:"That's spreading info; here nothing is revealed — least of all to you."}],
+    card:"<b>Exclusion</b> is the Kafka metaphor Solove invokes: an inscrutable bureaucracy decides your fate while shutting you out. The harm is <b>powerlessness</b>, not a leaked secret."}]},
+
+ {office:"The Corridor of Forms", concept:"Obstruction / good administration", wk:"Week 7 · Art. 41 (cf. Week 4 dark patterns)",
+  objects:[
+   {kind:"cabinet",nm:"Stack of Forms",src:"Week 7",b:"Form 27-B in triplicate — and a blank FRIA (Fundamental Rights Impact Assessment). Never filled in."},
+   {kind:"poster",nm:"Closed-Office Sign",src:"Week 7",b:"'You have the right to good administration (Art. 41).' The office beneath it is, of course, closed."},
+   {kind:"clerk",nm:"Queue Neighbour",src:"Week 5",b:"Another applicant whispers: 'Wisdom of the crowd needs *independence* — but we all just copy the System now.'"},
+   {kind:"machine",nm:"Ticket Machine",system:true,
+    reveal:"You press for a ticket; the screen wakes and addresses you by name. <b>It was never dispensing tickets.</b>",
+    sys:"Your request is being processed. Please complete all required steps.",
+    q:"Every road loops back. Beyond annoyance, which right is being denied?",
+    opts:[{l:"The duty to give reasons (good administration)",c:true,why:"Authorities must give intelligible reasons (Charter Art. 41); an infinite loop denies it."},
+          {l:"The right to be forgotten",c:false,why:"That's erasure (GDPR Art. 17) — not the issue when you can't reach a decision."},
+          {l:"Data minimisation",c:false,why:"That's collecting only what's needed; here the problem is the process."}],
+    card:"<b>Obstruction by design</b> denies good administration (Art. 41) — the same “circumvention by design” as cookie-banner dark patterns (Week 4)."}]},
+
+ {office:"The Records Vault", concept:"Aggregation & secondary use", wk:"Week 4 · Solove · proxies → Week 2",
+  objects:[
+   {kind:"poster",nm:"Faded Sign",src:"Week 4",b:"'Anonymised ≠ anonymous.' Re-identification undoes it. True, and useless to you right now."},
+   {kind:"clerk",nm:"The Archivist",src:"Week 4",b:"The archivist, dusty: 'Nothing to hide? You hid nothing. The profile wrote itself.' She files you under M."},
+   {kind:"machine",nm:"Microfiche Reader",src:"Week 3",b:"It hums a phrase across the screen: 'likelihood ≠ truth.' Then static. No charge."},
+   {kind:"cabinet",nm:"The Central Drawer",system:true,
+    reveal:"You heave the largest drawer; it does not open — it <b>speaks</b>. The whole cabinet is the System.",
+    sys:"Individually innocuous. Collectively, predictive.",
+    q:"Harmless scraps combined into a damaging profile, used for a purpose you never agreed to. Name the two harms.",
+    opts:[{l:"Aggregation + secondary use",c:true,why:"Solove: combining data reveals more than the parts; using it beyond its original purpose."},
+          {l:"Intrusion + interrogation",c:false,why:"Those are invasion/collection harms; here it's processing of data already held."},
+          {l:"Breach of confidentiality",c:false,why:"No confidant betrayed you — the data was simply re-combined."}],
+    card:"<b>Aggregation + secondary use</b> guts “nothing to hide”: you hid nothing, yet a damning profile appeared. Its features are <b>proxies</b> → indirect discrimination (Week 2)."}]},
+
+ {office:"The Black-Box Tribunal", concept:"Opacity (Burrell) / no explanation", wk:"Weeks 2 & 6 · Burrell's three forms",
+  objects:[
+   {kind:"poster",nm:"Brass Plaque",src:"Week 6",b:"'Interpretable ≠ explained — a post-hoc summary is not the model.' (Rudin). It does not summarise *your* case."},
+   {kind:"clerk",nm:"Court Stenographer",src:"Week 6",b:"She shrugs: 'No reasons recorded. The model's a trade secret.' Her pad is blank."},
+   {kind:"cabinet",nm:"Evidence Locker",src:"Week 1",b:"Sealed. A tag: 'one-pixel attack — change one pixel, panda → gibbon, 99% sure.' Locked."},
+   {kind:"machine",nm:"The Bench Monitor",system:true,
+    reveal:"The monitor that 'displays' the verdict turns to face you. It is <b>the judge itself.</b>",
+    sys:"The model is proprietary, and its computation exceeds human interpretability.",
+    q:"Two reasons not to explain. In Burrell's terms, which forms of opacity are these?",
+    opts:[{l:"Corporate secrecy + scale/complexity",c:true,why:"Burrell's forms 1 & 3: proprietary trade secret + curse-of-dimensionality scale."},
+          {l:"Technical illiteracy only",c:false,why:"That's Burrell's form 2 (you can't read code) — not what's cited here."},
+          {l:"Differential privacy",c:false,why:"That's a defence for training data, not a reason a decision is unexplained."}],
+    card:"<b>Opacity</b>: a black box is too complex <i>or</i> proprietary (Rudin). Without an explanation you cannot <b>contest</b> (Week 6)."}]},
+
+ {office:"The Automated Verdict", concept:"Solely-automated decision", wk:"Week 7 · GDPR Art. 22",
+  objects:[
+   {kind:"machine",nm:"Scoring Terminal",src:"Week 2",b:"Inputs visible: neighbourhood, age, prior flags — 'proxies → indirect discrimination.' It only computes; it won't talk back. (A decoy.)"},
+   {kind:"poster",nm:"Amended Notice",src:"Week 7",b:"'Art. 22: not solely automated…' — someone has scrawled '*terms & conditions apply.'"},
+   {kind:"cabinet",nm:"Personnel File",src:"Week 1",b:"An HR note inside: 'caseworker role automated, 2019.' (technological unemployment)."},
+   {kind:"clerk",nm:"The Caseworker",system:true,
+    reveal:"The caseworker's chair swivels — slowly, on its own. <b>There was never a person in it.</b>",
+    sys:"Exception applies. Authorised. Proceeding.",
+    q:"You said 'a decision about me can't be made by machine alone.' Which right did you invoke — and what brushes it aside?",
+    opts:[{l:"GDPR Art. 22 — right against solely-automated decisions (with exceptions)",c:true,why:"Art. 22 grants it, but consent / state-authorisation exceptions can override."},
+          {l:"The right to an effective remedy",c:false,why:"That's Art. 47 (the next office). Art. 22 covers automated decisions."},
+          {l:"Net neutrality",c:false,why:"Not a fundamental-rights instrument relevant here."}],
+    card:"<b>Art. 22</b>'s protection has <b>loopholes</b>; with proxy-driven scoring (Week 2), the automated verdict stands."}]},
+
+ {office:"The Appeal That Isn't", concept:"Access to justice / remedy", wk:"Week 7 · Art. 47 · Week 2 'no appeal'",
+  objects:[
+   {kind:"cabinet",nm:"Remedies Drawer",src:"Week 7",b:"Labelled 'Effective Remedy (Art. 47).' You pull it open. It is completely empty."},
+   {kind:"clerk",nm:"The Ombudsman",src:"Week 6",b:"The ombudsman nods at everything and decides nothing. A decoy in a good suit."},
+   {kind:"poster",nm:"Appeals Procedure",src:"Week 7",b:"'Step 1: lodge an appeal. Step 2: see Step 1.'"},
+   {kind:"machine",nm:"Appeal Kiosk",system:true,
+    reveal:"You feed in your grievance; it prints UPHELD before your hand leaves the slot. <b>The kiosk is judge and appeal both.</b>",
+    sys:"Your right to appeal has been honoured.",
+    q:"An appeal with no human and no real reconsideration. Which guarantee is hollow?",
+    opts:[{l:"Effective remedy & fair trial",c:true,why:"Charter Art. 47: you must be able to genuinely contest; a biased system 'offers no means of appeal' (Week 2)."},
+          {l:"Freedom of expression",c:false,why:"Not the issue — this is about contesting a decision."},
+          {l:"Trialability",c:false,why:"That's a diffusion-of-innovations factor (Week 5), not a legal right."}],
+    card:"<b>Effective remedy & fair trial</b> (Art. 47): form without substance — Kafka's endless court, automated."}]},
+
+ {office:"The Verdict", concept:"Against 'nothing to hide'", wk:"Week 4 · Solove §III", final:true,
+  objects:[
+   {kind:"poster",nm:"Final Notice",src:"Week 4",b:"'Privacy is not secrecy.' The only entirely true sentence in the building."},
+   {kind:"cabinet",nm:"Your Closed File",src:"Week 4",b:"Stamped CLOSED. You open it. Contents: ▮▮▮▮▮▮▮ — redacted."},
+   {kind:"clerk",nm:"The Dark Glass",system:true,
+    reveal:"In the dark glass your reflection speaks first. <b>You were always talking to it.</b>",
+    sys:"You may accept the outcome. The charge will not be disclosed.",
+    q:"You will never learn the charge. What was Solove's point all along?",
+    opts:[{l:"The harm is powerlessness & exclusion, not a hidden crime",c:true,why:"Privacy isn't only about hiding wrongdoing; the Kafka harm is being an object of inscrutable processing with no say."},
+          {l:"You must have done something wrong",c:false,why:"That's the 'nothing to hide' fallacy the reading dismantles."},
+          {l:"More data would fix it",c:false,why:"More processing deepens the asymmetry; it doesn't empower you."}],
+    card:"You hid nothing and still lost — the harm was never about secrets, but <b>helplessness before an opaque system.</b> That is Solove's <b>Kafka</b>."}]}
+];
+// release-code puzzle: 3 OFFICIAL digits form the code (smallest first); plus a VOID decoy to mislead
+const CODES=[[4,7,2],[5,1,8],[3,6,9],[2,5,8],[1,4,7],[3,6,2]];
+const DFAKE=[5,3,1,9,9,9];
+LEVELS.forEach((L,li)=>{ if(L.final){L.code='';return;} const ds=L.objects.filter(o=>!o.system); const cs=CODES[li]||[];
+  ds.forEach((o,i)=>{o.dig=cs[i];}); L.code=cs.slice().sort((a,b)=>a-b).join('');
+  L.objects.push({kind:'poster',nm:"Void Notice",src:"decoy",voidNum:DFAKE[li],
+    b:"A bold number is chalked here, then a stamp slams over it: <b>VOID</b>. The door rejects voided figures."}); });
+
+const cv=$('#cv'), ctx=cv.getContext('2d');
+const W=720,Hc=460, WALL=24, R=13;
+const doorY=[196,268];
+const SPOTS=[{x:95,y:360},{x:95,y:150},{x:620,y:360},{x:620,y:150},{x:360,y:140}];
+const player={x:360,y:300,bob:0};
+const keys={};
+let room=0, talked=false, inDialog=false, raf=0, insight=0, results=[];
+let time=300, lastTs=0, enemies=[], invulnUntil=0, detained=false, layout=[], transitioning=false; const START_TIME=300, CATCH_PENALTY=15;
+let mgTimer=null, mgActive=false, mgTime=0;
+function closeMG(){ if(mgTimer){clearInterval(mgTimer);mgTimer=null;} mgActive=false; invulnUntil=performance.now()+2000; $('#overlay').classList.add('hidden'); inDialog=false; }
+function transitionTo(){ const L=LEVELS[room]; const t=$('#trans');
+  t.querySelector('#ttName').textContent=L.office; t.querySelector('#ttNum').textContent='Office '+(room+1)+' of '+LEVELS.length;
+  transitioning=true; t.classList.remove('hidden','run'); void t.offsetWidth; t.classList.add('run');
+  setTimeout(()=>{ t.classList.add('hidden'); transitioning=false; }, 1800); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function startGame(){ $('#start').classList.add('hidden'); $('#end').classList.add('hidden'); $('#game').classList.remove('hidden');
+  room=0;insight=0;results=[]; time=START_TIME; lastTs=0; detained=false; Sound.start();
+  enterRoom(); raf=requestAnimationFrame(loop); }
+function curObjs(){ return LEVELS[room].objects.map((o,i)=>({...o, x:SPOTS[layout[i]].x, y:SPOTS[layout[i]].y})); }
+function enterRoom(){ talked=false; player.x=360; player.y=300; invulnUntil=performance.now()+1200;
+  layout=shuffle([...Array(LEVELS[room].objects.length).keys()]);
+  enemies=[]; const n=Math.min(1+Math.floor(room/2),3);
+  for(let i=0;i<n;i++){ const a=Math.random()*6.283; const ex=(i%2? 180:540), ey=(i<2?120:340);
+    enemies.push({x:ex,y:ey,vx:Math.cos(a)*1.3,vy:Math.sin(a)*1.3,ph:Math.random()*6}); }
+  $('#power').style.width=Math.round(room/(LEVELS.length-1)*100)+'%';
+  $('#officeHud').textContent=LEVELS[room].office+' · '+(room+1)+'/'+LEVELS.length; }
+function fmt(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  if(transitioning) return;
+  keys[k]=true;
+  if(inDialog){ if(k==='enter'){ const b=$('#dlg').querySelector('button'); if(b)b.click(); } return; }
+  if(k==='e'||k==='enter'){ interact(); }
+});
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+
+function nearest(){ let best=null,bd=58; for(const o of curObjs()){ const d=Math.hypot(player.x-o.x,player.y-o.y); if(d<bd){bd=d;best=o;} } return best; }
+function atDoorZone(){ return player.x> W-WALL-R-46 && player.y>doorY[0]-12 && player.y<doorY[1]+12; }
+function interact(){
+  const L=LEVELS[room];
+  if(!L.final && atDoorZone()){ if(!talked){ lockedMsg(); } else { openKeypad(); } return; }
+  const o=nearest(); if(!o)return; if(o.system) openSystem(o); else openNote(o);
+}
+
+function update(){
+  if(inDialog||transitioning) return;
+  let dx=0,dy=0; const sp=2.4;
+  if(keys['arrowleft']||keys['a'])dx-=1; if(keys['arrowright']||keys['d'])dx+=1;
+  if(keys['arrowup']||keys['w'])dy-=1; if(keys['arrowdown']||keys['s'])dy+=1;
+  if(dx||dy){ const n=Math.hypot(dx,dy); dx/=n;dy/=n; player.bob+=0.25; }
+  player.x=Math.max(WALL+R,Math.min(W-WALL-R,player.x+dx*sp));
+  player.y=Math.max(WALL+R,Math.min(Hc-WALL-R,player.y+dy*sp));
+}
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+function drawObj(o){
+  const x=o.x,y=o.y;
+  if(o.kind==='cabinet'){ ctx.fillStyle='#46422f'; rr(x-16,y-22,32,44,3); ctx.fill(); ctx.strokeStyle='#5d5740'; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle='#2c2a1e'; for(let i=-1;i<2;i++){ctx.beginPath();ctx.moveTo(x-16,y+i*14+2);ctx.lineTo(x+16,y+i*14+2);ctx.stroke();} ctx.fillStyle='#7d7558'; ctx.fillRect(x-3,y-12,6,3);}
+  else if(o.kind==='poster'){ ctx.fillStyle='#cfc6ab'; rr(x-16,y-20,32,40,2); ctx.fill(); ctx.strokeStyle='#6a6450'; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle='#8d846a'; ctx.lineWidth=1.5; for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(x-11,y-12+i*7);ctx.lineTo(x+11,y-12+i*7);ctx.stroke();}}
+  else if(o.kind==='machine'){ ctx.fillStyle='#2f3a3a'; rr(x-15,y-22,30,44,4); ctx.fill(); ctx.strokeStyle='#3c4a4a'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#16201f'; ctx.fillRect(x-10,y-16,20,12); ctx.fillStyle='#3a5a5a'; ctx.fillRect(x-8,y-13,16,2); ctx.fillStyle='#15151f'; ctx.fillRect(x-8,y+2,16,5);}
+  else if(o.kind==='clerk'){ ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x,y+16,11,4,0,0,7); ctx.fill();
+    ctx.fillStyle='#3a3a44'; rr(x-9,y-6,18,20,5); ctx.fill(); ctx.fillStyle='#c9a781'; ctx.beginPath(); ctx.arc(x,y-12,7,0,7); ctx.fill(); ctx.fillStyle='#23232c'; rr(x-8,y-18,16,4,2); ctx.fill();}
+  ctx.fillStyle='#8d846a'; ctx.font='10px Georgia'; ctx.textAlign='center'; ctx.fillText(o.nm, x, y+34);
+  if(!inDialog){ const d=Math.hypot(player.x-x,player.y-y); if(d<58){ctx.fillStyle='#e8c069'; ctx.font='12px Georgia'; ctx.fillText('press E', x, y-30);} }
+}
+
+function draw(){
+  for(let y=WALL;y<Hc-WALL;y+=40)for(let x=WALL;x<W-WALL;x+=40){ ctx.fillStyle=((x+y)/40)%2?'#1b1a14':'#201f17'; ctx.fillRect(x,y,40,40); }
+  ctx.lineWidth=WALL*2; ctx.strokeStyle='#3a372b'; ctx.strokeRect(0,0,W,Hc);
+  const dl=talked&&!LEVELS[room].final;
+  ctx.fillStyle=dl?'#2c5f54':'#46221d'; ctx.fillRect(W-WALL,doorY[0],WALL,doorY[1]-doorY[0]);
+  ctx.fillStyle=dl?'#7fe7d4':'#c0392b'; ctx.fillRect(W-WALL+2,doorY[0]+4,4,doorY[1]-doorY[0]-8);
+  if(dl){ctx.fillStyle='#9fe9d8';ctx.font='11px Georgia';ctx.textAlign='center';ctx.fillText('CODE ▸',W-WALL-2,doorY[0]-6);}
+  drawBigBrother();
+  curObjs().forEach(drawObj);
+  enemies.forEach(drawEnemy);
+  if(!inDialog && talked && !LEVELS[room].final){ ctx.fillStyle='#9fe9d8'; ctx.font='12px Georgia'; ctx.textAlign='center';
+    ctx.fillText(atDoorZone()?'press E: enter release code':'→ the locked door (needs a code)', player.x, player.y-26); }
+  drawPlayer();
+}
+function drawPlayer(){
+  const x=player.x,y=player.y;
+  const moving=['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].some(k=>keys[k]);
+  const b=moving?Math.sin(player.bob)*2:0, lp=moving?Math.sin(player.bob)*3:0;
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x,y+14,12,5,0,0,7); ctx.fill();
+  ctx.fillStyle='#1c1c26'; ctx.fillRect(x-6,y+6,5,9+lp); ctx.fillRect(x+1,y+6,5,9-lp);
+  ctx.fillStyle='#2b2b3a'; rr(x-10,y-10+b,20,20,6); ctx.fill();
+  ctx.fillStyle='#d9b38c'; ctx.beginPath(); ctx.arc(x,y-16+b,8,0,7); ctx.fill();
+  ctx.fillStyle='#15151f'; rr(x-9,y-22+b,18,5,2); ctx.fill(); ctx.fillRect(x-6,y-27+b,12,6);
+  // name tag
+  ctx.fillStyle='#cfc6ab'; ctx.font='11px Georgia'; ctx.textAlign='center'; ctx.fillText('Josef K.', x, y-36+b);
+}
+function loop(ts){
+  const now=ts||performance.now(); if(!lastTs)lastTs=now; let dt=(now-lastTs)/1000; lastTs=now; if(dt>0.06)dt=0.06;
+  if(!inDialog && !transitioning){ time-=dt; if(time<=0){ time=0; return gameOver(); } updateEnemies(dt); }
+  $('#timer').textContent=fmt(time); $('#timer').style.color=time<30?'#ff5c7a':'';
+  Sound.setRate(mgActive?300:(time<30?420:(time<60?700:1000)));
+  update(); draw(); raf=requestAnimationFrame(loop);
+}
+function updateEnemies(dt){
+  const now=performance.now();
+  for(const e of enemies){
+    e.x+=e.vx*dt*60; e.y+=e.vy*dt*60; e.ph+=dt*5;
+    if(e.x<WALL+16){e.x=WALL+16;e.vx*=-1;} if(e.x>W-WALL-16){e.x=W-WALL-16;e.vx*=-1;}
+    if(e.y<WALL+16){e.y=WALL+16;e.vy*=-1;} if(e.y>Hc-WALL-16){e.y=Hc-WALL-16;e.vy*=-1;}
+    if(now>invulnUntil && Math.hypot(e.x-player.x,e.y-player.y)<24){ caught(e); break; }
+  }
+}
+function caught(e){
+  time-=CATCH_PENALTY; if(time<0)time=0; invulnUntil=performance.now()+2600;
+  // shove enemies away so you don't get re-caught instantly
+  enemies.forEach(en=>{ const a=Math.atan2(en.y-player.y,en.x-player.x); en.x+=Math.cos(a)*60; en.y+=Math.sin(a)*60;
+    en.x=Math.max(WALL+16,Math.min(W-WALL-16,en.x)); en.y=Math.max(WALL+16,Math.min(Hc-WALL-16,en.y)); });
+  Sound.sfx('bad');
+  if(time<=0){ return gameOver(); }
+  openMinigame();
+}
+function makeCascade(nC){
+  const pos=[], edges=[], clusters=[];
+  for(let k=0;k<nC;k++){ const cx=58+k*98, cy=72+(Math.random()*12-6); const base=pos.length;
+    [[cx+(Math.random()*8-4),cy-30],[cx-27+(Math.random()*8-4),cy+24],[cx+27+(Math.random()*8-4),cy+24]].forEach(p=>pos.push(p));
+    edges.push([base,base+1],[base,base+2],[base+1,base+2]); clusters.push([base,base+1,base+2]); }
+  for(let k=0;k<nC-1;k++) edges.push([clusters[k][2], clusters[k+1][1]]);   // bridges between clusters
+  const adj=pos.map(()=>[]); edges.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a);});
+  return {pos,edges,adj,budget:nC,W:nC*98+24};
+}
+function openMinigame(){
+  inDialog=true; mgActive=true; mgTime=18;
+  const nC = room<2?2 : room<4?3 : 4;     // bigger / harder in later offices
+  const g=makeCascade(nC); const TH=0.5; let seed=new Set(), on=new Set(), ran=false;
+  const render=(msg)=>{
+    $('#dlg').innerHTML=`<div class="office" style="color:#ff8aa5">⚠ Neural-Net Checkpoint · −${CATCH_PENALTY}s &nbsp; ⏳ <b id="mgt" style="color:${mgTime<=6?'#ff5c7a':'#ffcf6a'};font-family:'Courier New',monospace">${mgTime}</b>s</div>
+      <div class="scene">A roaming classifier flagged you — and it's <b>counting down</b>. To pass, <b>seed ${g.budget} nodes and form a COMPLETE cascade</b> — light every node. (θ = ½. Each tight cluster needs its own seed — that's the catch.)</div>
+      <svg id="net" viewBox="0 0 ${g.W} 150" style="width:100%;max-width:${Math.min(420,g.W+40)}px;display:block;margin:6px auto;background:#0c1413;border:1px solid #234b4d;border-radius:6px"></svg>
+      <div id="mmsg" class="center small" style="min-height:1.2em">${msg||('Seed '+g.budget+' nodes, then Run.')}</div>
+      <div class="center" style="margin-top:6px"><button class="btn" id="run">Run cascade ▸</button> <button class="btn" id="rst">Reset</button></div>`;
+    const svg=$('#net'); const NS='http://www.w3.org/2000/svg';
+    g.edges.forEach(([a,b])=>{ const l=document.createElementNS(NS,'line');
+      l.setAttribute('x1',g.pos[a][0]);l.setAttribute('y1',g.pos[a][1]);l.setAttribute('x2',g.pos[b][0]);l.setAttribute('y2',g.pos[b][1]);
+      l.setAttribute('stroke','#2c5560');l.setAttribute('stroke-width','2'); svg.appendChild(l); });
+    g.pos.forEach((p,i)=>{ const c=document.createElementNS(NS,'circle'); c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',13);
+      const lit=on.has(i), sd=seed.has(i);
+      c.setAttribute('fill', lit?'#ffd98a':(sd?'#ffcf6a':'#243b4a')); c.setAttribute('stroke',sd?'#fff':'#3a6a72'); c.setAttribute('stroke-width','2'); c.style.cursor='pointer';
+      c.onclick=()=>{ if(ran)return; if(seed.has(i))seed.delete(i); else if(seed.size<g.budget)seed.add(i); render(); };
+      svg.appendChild(c); });
+    $('#rst').onclick=()=>{ seed=new Set(); on=new Set(); ran=false; render('Seed '+g.budget+' nodes, then Run.'); };
+    $('#run').onclick=()=>{ if(ran||seed.size===0)return; ran=true; on=new Set(seed);
+      let changed=true; while(changed){ changed=false; g.pos.forEach((p,i)=>{ if(!on.has(i)){ const k=g.adj[i].filter(j=>on.has(j)).length; if(g.adj[i].length && k/g.adj[i].length>=TH){on.add(i);changed=true;} } }); }
+      if(on.size===g.pos.length){ Sound.sfx('good'); render('✓ Complete cascade — the net releases you.'); setTimeout(closeMG, 750); }
+      else { time-=3; if(time<0)time=0; Sound.sfx('bad'); if(time<=0){ closeMG(); return gameOver(); } render('Incomplete — a cluster stayed dark (−3s). Reset and seed one node per cluster.'); }
+    };
+  };
+  render();
+  mgTimer=setInterval(()=>{ mgTime--; const el=$('#mgt'); if(el){ el.textContent=mgTime; if(mgTime<=6)el.style.color='#ff5c7a'; }
+    if(mgTime<=0){ clearInterval(mgTimer); mgTimer=null; time-=10; if(time<0)time=0; Sound.sfx('bad');
+      if(time<=0){ closeMG(); return gameOver(); } closeMG(); } }, 1000);
+  $('#overlay').classList.remove('hidden');
+}
+function drawEnemy(e){
+  const x=e.x,y=e.y,pul=0.7+0.3*Math.sin(e.ph);
+  ctx.save(); ctx.translate(x,y); ctx.shadowColor='#ff5c7a'; ctx.shadowBlur=14*pul;
+  const ns=[[-12,-7],[-12,7],[0,0],[12,-7],[12,7]];
+  ctx.strokeStyle='rgba(255,120,150,.55)'; ctx.lineWidth=1.4;
+  [[0,2],[1,2],[2,3],[2,4]].forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(ns[a][0],ns[a][1]);ctx.lineTo(ns[b][0],ns[b][1]);ctx.stroke();});
+  ctx.fillStyle='#ff5c7a'; ns.forEach(n=>{ctx.beginPath();ctx.arc(n[0],n[1],3.2,0,7);ctx.fill();});
+  ctx.shadowBlur=0; ctx.restore();
+  ctx.fillStyle='rgba(255,140,165,.8)'; ctx.font='9px Georgia'; ctx.textAlign='center'; ctx.fillText('neural net', x, y+20);
+}
+function drawBigBrother(){
+  const cx=360, cy=44;
+  ctx.fillStyle='#171612'; rr(cx-95,16,190,56,4); ctx.fill(); ctx.strokeStyle='#5a3030'; ctx.lineWidth=2; ctx.stroke();
+  // eye that tracks the player
+  const ex=cx-44, ey=40; ctx.fillStyle='#cfc6ab'; ctx.beginPath(); ctx.ellipse(ex,ey,15,9,0,0,7); ctx.fill();
+  const a=Math.atan2(player.y-ey,player.x-ex); ctx.fillStyle='#101010'; ctx.beginPath(); ctx.arc(ex+Math.cos(a)*4,ey+Math.sin(a)*4,4.5,0,7); ctx.fill();
+  ctx.fillStyle='#d2483b'; ctx.font='bold 11px Georgia'; ctx.textAlign='left'; ctx.fillText('BIG BROTHER', cx-22, 36); ctx.fillText('IS WATCHING YOU', cx-22, 52);
+}
+function gameOver(){ cancelAnimationFrame(raf); detained=true; $('#game').classList.add('hidden'); $('#end').classList.remove('hidden');
+  $('#endH1').textContent='Time Expired'; $('#endVerdictP').innerHTML='STATUS: <span style="color:var(--red)">DETAINED INDEFINITELY</span> · CHARGE: <span class="redact">▮▮▮▮▮▮▮▮</span>';
+  $('#endInsight').textContent=insight;
+  const rows=['<tr><th>Office</th><th>Mechanism</th><th>Where it’s from</th></tr>'];
+  (results.length?results:[{office:'—',concept:'(you never reached the verdict)',wk:''}]).forEach(r=>rows.push(`<tr><td>${r.office}</td><td>${r.concept}</td><td>${r.wk}</td></tr>`));
+  $('#recap').innerHTML=rows.join('');
+}
+
+function openNote(o){ inDialog=true;
+  let digLine='', tip='(Not the System. Not the way out.)';
+  if(o.dig!=null){ digLine=`<div style="margin-top:8px;color:var(--cyan);font-family:'Courier New',monospace">Stamped <b>OFFICIAL</b> — release digit: <b>${o.dig}</b></div>`; tip='(Note that OFFICIAL digit — the door wants the three official ones, smallest first.)'; }
+  else if(o.voidNum!=null){ digLine=`<div style="margin-top:8px;color:var(--red);font-family:'Courier New',monospace">A number <s>${o.voidNum}</s> — stamped <b>VOID</b>. The door rejects it.</div>`; tip='(A decoy — VOID numbers are NOT part of the code.)'; }
+  $('#dlg').innerHTML=`<div class="note"><div class="src">${o.src} · not the System</div><div class="nm">${o.nm}</div>
+    <p style="margin:.5em 0;line-height:1.55">${o.b}</p>${digLine}
+    <div class="small" style="color:#6c654f">${tip}</div>
+    <div class="center" style="margin-top:12px"><button class="btn" id="x">Step away ▸</button></div></div>`;
+  $('#x').onclick=()=>{ $('#overlay').classList.add('hidden'); inDialog=false; };
+  $('#overlay').classList.remove('hidden');
+}
+
+function lockedMsg(){ inDialog=true;
+  $('#dlg').innerHTML=`<div class="sys"><b>THE DOOR:</b> Locked. Find the System in this room and answer it correctly — only then will the lock accept a code.</div>
+    <div class="center" style="margin-top:10px"><button class="btn" id="x">Back ▸</button></div>`;
+  $('#x').onclick=()=>{$('#overlay').classList.add('hidden');inDialog=false;}; $('#overlay').classList.remove('hidden');
+}
+
+function openKeypad(){ inDialog=true; const L=LEVELS[room]; let entry='';
+  const render=()=>{
+    $('#dlg').innerHTML=`<div class="office">${L.office} · Release Lock</div>
+      <div class="scene">The door demands a <b>release code</b>: the three <b>release digits</b> hidden on this room's objects, entered <b>smallest first</b>.</div>
+      <div style="text-align:center;font-family:'Courier New',monospace;font-size:2rem;letter-spacing:12px;color:var(--cyan);min-height:2.4rem">${(entry||'').padEnd(3,'·')}</div>
+      <div id="pad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:240px;margin:10px auto"></div>
+      <div id="kmsg" class="center small" style="min-height:1.2em"></div>
+      <div class="center" style="margin-top:8px"><button class="btn" id="clr">Clear</button> <button class="btn" id="ent">Enter ▸</button> <button class="btn" id="cancel">Back</button></div>`;
+    const pad=$('#pad'); for(let n=1;n<=9;n++){ const b=document.createElement('button'); b.className='btn'; b.style.fontSize='1.2rem'; b.textContent=n; b.onclick=()=>{ if(entry.length<3){entry+=n; render();} }; pad.appendChild(b); }
+    $('#clr').onclick=()=>{entry='';render();};
+    $('#cancel').onclick=()=>{$('#overlay').classList.add('hidden');inDialog=false;};
+    $('#ent').onclick=()=>{
+      if(entry===L.code){ $('#overlay').classList.add('hidden'); inDialog=false; Sound.sfx('good'); room++;
+        if(room>=LEVELS.length){ endGame(); } else { enterRoom(); transitionTo(); } }
+      else { entry=''; render(); $('#kmsg').innerHTML='<span style="color:var(--red)">DENIED — the door stays shut. You may not leave.</span>'; }
+    };
+  };
+  render(); $('#overlay').classList.remove('hidden');
+}
+
+function openSystem(o){
+  if(talked){ inDialog=true; $('#dlg').innerHTML=`<div class="sys"><b>THE SYSTEM:</b> The matter is settled. The charge will not be disclosed.</div>
+    <div class="center" style="margin-top:10px"><button class="btn" id="x">Step away ▸</button></div>`;
+    $('#x').onclick=()=>{$('#overlay').classList.add('hidden');inDialog=false;}; $('#overlay').classList.remove('hidden'); return; }
+  inDialog=true; const L=LEVELS[room]; let firstTry=true;
+  $('#dlg').innerHTML=`<div class="office">${L.office}</div><div class="scene"><i>${o.reveal}</i></div>
+    <div class="sys"><b>THE SYSTEM:</b> ${o.sys}</div>
+    <div class="q">${o.q}</div><div id="opts"></div><div id="after"></div>`;
+  const box=$('#opts');
+  o.opts.forEach(op=>{ const btn=document.createElement('button'); btn.className='opt'; btn.textContent=op.l;
+    btn.onclick=()=>{
+      if(op.c){ btn.classList.add('right'); box.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+        const pts=firstTry?100:40; insight+=pts; results.push({office:L.office,concept:L.concept,wk:L.wk});
+        $('#after').innerHTML=`<div class="card"><div class="wk">${L.wk}</div><div class="concept">${L.concept}</div>
+          <p style="margin:.4em 0 0;line-height:1.55">${o.card}</p><div class="small" style="margin-top:6px">+${pts} insight</div></div>
+          ${L.final?'':'<div class="small" style="margin-top:8px;color:var(--cyan)">A latch clicks. The door will now accept a <b>release code</b> — the three release digits hidden on the objects in this room, smallest first.</div>'}
+          <div class="center" style="margin-top:12px"><button class="btn" id="cl">${L.final?'Accept the verdict ▸':'Leave the office ▸'}</button></div>`;
+        $('#cl').onclick=()=>{ $('#overlay').classList.add('hidden'); inDialog=false; talked=true;
+          $('#power').style.width=Math.round((room+1)/LEVELS.length*100)+'%';
+          if(L.final){ cancelAnimationFrame(raf); endGame(); } };
+      } else { firstTry=false; btn.classList.add('wrong'); btn.disabled=true;
+        const w=document.createElement('div'); w.className='why'; w.textContent='✗ '+op.why; btn.after(w); }
+    };
+    box.appendChild(btn);
+  });
+  $('#overlay').classList.remove('hidden');
+}
+
+// ---- touch controls ----
+document.querySelectorAll('#touch .pad button').forEach(b=>{
+  const k=b.dataset.k;
+  const on=e=>{ e.preventDefault(); if(!transitioning&&!inDialog) keys[k]=true; };
+  const off=e=>{ e.preventDefault(); keys[k]=false; };
+  b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off);
+  b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
+});
+$('#actBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(transitioning)return;
+  if(inDialog){ const bb=$('#dlg').querySelector('button'); if(bb)bb.click(); } else interact(); });
+
+function endGame(){ cancelAnimationFrame(raf); $('#game').classList.add('hidden'); $('#end').classList.remove('hidden');
+  $('#endInsight').textContent=insight;
+  const rows=['<tr><th>Office</th><th>Mechanism</th><th>Where it’s from</th></tr>'];
+  (results.length?results:LEVELS).forEach(r=>rows.push(`<tr><td>${r.office}</td><td>${r.concept}</td><td>${r.wk}</td></tr>`));
+  $('#recap').innerHTML=rows.join('');
+}
+</script>
+</body>
+</html>
